@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NBS 資料備份機器人 - 程式碼產生器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
+        body { font-family: 'Noto Sans TC', sans-serif; }
+        .code-preview {
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        /* 自定義折疊動畫 */
+        details > summary { list-style: none; }
+        details > summary::-webkit-details-marker { display: none; }
+        details[open] summary ~ * { animation: sweep .3s ease-in-out; }
+        @keyframes sweep {
+            0%    {opacity: 0; transform: translateY(-10px)}
+            100%  {opacity: 1; transform: translateY(0)}
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <!-- 導航列 -->
+    <nav class="bg-slate-800 text-white shadow-lg">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <i class="fa-brands fa-google-drive text-2xl text-yellow-400"></i>
+                <h1 class="text-xl font-bold tracking-wide">NBS 回傳資料雲端硬碟 - 設定小幫手</h1>
+            </div>
+            <div class="text-sm text-gray-400">專為同仁設計</div>
+        </div>
+    </nav>
+
+    <main class="max-w-6xl mx-auto px-4 py-8">
+        
+        <!-- 說明卡片 -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-8">
+            <h2 class="text-lg font-bold text-gray-800 mb-4 border-l-4 border-blue-500 pl-3">🚀 使用說明</h2>
+            <p class="text-gray-600 mb-4">這個工具能協助您快速建立一個「LINE 檔案備份機器人」。它會自動將您在 LINE 群組或個人聊天室收到的照片、PDF、文字儲存到您的 Google 雲端硬碟，並自動以日期序號命名。</p>
+            <div class="flex flex-wrap gap-4 text-sm">
+                <span class="px-3 py-1 bg-blue-50 text-blue-700 rounded-full border border-blue-100"><i class="fa-solid fa-check mr-1"></i> 自動存檔</span>
+                <span class="px-3 py-1 bg-green-50 text-green-700 rounded-full border border-green-100"><i class="fa-solid fa-check mr-1"></i> OCR 智慧命名</span>
+                <span class="px-3 py-1 bg-purple-50 text-purple-700 rounded-full border border-purple-100"><i class="fa-solid fa-check mr-1"></i> 每日序號歸零</span>
+            </div>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-8">
+            
+            <!-- 左側：教學與輸入區 -->
+            <div class="space-y-6">
+
+                <!-- 步驟 0: 事前準備 (新增區塊) -->
+                <div class="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
+                    <div class="bg-amber-50 px-6 py-3 border-b border-amber-100 flex items-center gap-2">
+                        <span class="bg-amber-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">0</span>
+                        <h3 class="font-bold text-amber-900">事前準備教學</h3>
+                    </div>
+                    
+                    <div class="p-4 space-y-2">
+                        <!-- LINE 設定教學 -->
+                        <details class="group border border-gray-200 rounded-lg bg-gray-50">
+                            <summary class="flex justify-between items-center cursor-pointer p-4 font-medium text-gray-700 hover:bg-gray-100 transition-colors">
+                                <span class="flex items-center gap-2"><i class="fa-brands fa-line text-green-500 text-xl"></i> 如何取得 LINE Token？</span>
+                                <span class="transition group-open:rotate-180"><i class="fa-solid fa-chevron-down text-gray-400"></i></span>
+                            </summary>
+                            <div class="p-4 text-sm text-gray-600 bg-white border-t border-gray-200 space-y-3">
+                                <ol class="list-decimal list-inside space-y-2">
+                                    <li>前往 <a href="https://developers.line.biz/console/" target="_blank" class="text-blue-600 underline">LINE Developers Console</a> 並登入。</li>
+                                    <li>建立一個 Provider (名稱隨意)，然後建立一個 <strong>Messaging API</strong> Channel。</li>
+                                    <li>進入 Channel 後，切換到 <strong>Messaging API</strong> 分頁。</li>
+                                    <li>往下滑到最底部的 <strong>Channel access token</strong> 區塊。</li>
+                                    <li>點擊 <strong>Issue</strong> 按鈕，並複製那一長串代碼。</li>
+                                    <li class="text-amber-600"><i class="fa-solid fa-triangle-exclamation"></i> 記得在該頁面將「Auto-reply messages (自動回應)」功能<strong>停用</strong>，避免機器人一直回覆制式訊息。</li>
+                                </ol>
+                            </div>
+                        </details>
+
+                        <!-- Google Drive 設定教學 -->
+                        <details class="group border border-gray-200 rounded-lg bg-gray-50">
+                            <summary class="flex justify-between items-center cursor-pointer p-4 font-medium text-gray-700 hover:bg-gray-100 transition-colors">
+                                <span class="flex items-center gap-2"><i class="fa-brands fa-google-drive text-yellow-500 text-xl"></i> 如何取得資料夾 ID？</span>
+                                <span class="transition group-open:rotate-180"><i class="fa-solid fa-chevron-down text-gray-400"></i></span>
+                            </summary>
+                            <div class="p-4 text-sm text-gray-600 bg-white border-t border-gray-200 space-y-3">
+                                <ol class="list-decimal list-inside space-y-2">
+                                    <li>前往 Google 雲端硬碟，建立一個新資料夾（例如：「LINE備份」）。</li>
+                                    <li>點擊進入該資料夾。</li>
+                                    <li>觀察瀏覽器上方的網址列：<br>
+                                        <code class="bg-gray-100 px-1 py-0.5 rounded text-xs text-gray-500">drive.google.com/drive/folders/<strong>180ImNkiEVKc...</strong></code></li>
+                                    <li>複製 <code>folders/</code> 後面那串亂碼，這就是您的 <strong>Folder ID</strong>。</li>
+                                    <li class="text-blue-600"><i class="fa-solid fa-info-circle"></i> 建議將資料夾權限設為「擁有連結者可編輯」，確保權限暢通。</li>
+                                </ol>
+                            </div>
+                        </details>
+
+                        <!-- [新增] 桌面捷徑設定教學 -->
+                        <details class="group border border-gray-200 rounded-lg bg-gray-50">
+                            <summary class="flex justify-between items-center cursor-pointer p-4 font-medium text-gray-700 hover:bg-gray-100 transition-colors">
+                                <span class="flex items-center gap-2"><i class="fa-solid fa-desktop text-purple-500 text-xl"></i> 如何建立電腦桌面捷徑？</span>
+                                <span class="transition group-open:rotate-180"><i class="fa-solid fa-chevron-down text-gray-400"></i></span>
+                            </summary>
+                            <div class="p-4 text-sm text-gray-600 bg-white border-t border-gray-200 space-y-4">
+                                <p class="text-gray-500 text-xs">這樣做之後，您可以在電腦桌面直接打開備份資料夾：</p>
+                                
+                                <!-- Windows -->
+                                <div class="bg-blue-50 p-3 rounded-lg border border-blue-100">
+                                    <h4 class="font-bold text-blue-800 mb-2 flex items-center gap-2">
+                                        <i class="fa-brands fa-windows text-lg"></i> Windows 使用者
+                                    </h4>
+                                    <ol class="list-decimal list-inside space-y-1 ml-1 text-blue-900">
+                                        <li>在瀏覽器打開您的 Google Drive 資料夾，<strong>複製上方網址</strong>。</li>
+                                        <li>回到電腦桌面，在空白處按<strong>右鍵</strong>。</li>
+                                        <li>選擇 <strong>[新增]</strong> &rarr; <strong>[捷徑]</strong>。</li>
+                                        <li>在方框內<strong>貼上網址</strong>，點擊下一步。</li>
+                                        <li>輸入名稱 (例如：LINE備份)，點擊完成。</li>
+                                    </ol>
+                                </div>
+
+                                <!-- Mac -->
+                                <div class="bg-gray-50 p-3 rounded-lg border border-gray-200">
+                                    <h4 class="font-bold text-gray-800 mb-2 flex items-center gap-2">
+                                        <i class="fa-brands fa-apple text-lg"></i> Mac 使用者
+                                    </h4>
+                                    <ol class="list-decimal list-inside space-y-1 ml-1 text-gray-900">
+                                        <li>在瀏覽器 (Chrome/Safari) 打開 Google Drive 資料夾。</li>
+                                        <li>將瀏覽器視窗稍微縮小，露出部分桌面。</li>
+                                        <li>滑鼠按住網址列左側的<strong>小圖示</strong> (鎖頭或調整鈕)。</li>
+                                        <li>直接將圖示<strong>拖曳到桌面</strong>上放開。</li>
+                                        <li>捷徑即建立完成，點兩下即可改名。</li>
+                                    </ol>
+                                </div>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+
+                <!-- 步驟 1: 輸入資料 -->
+                <div class="bg-white rounded-xl shadow-lg border border-gray-200 p-6">
+                    <h3 class="text-lg font-bold text-gray-800 mb-6 flex items-center gap-2">
+                        <span class="bg-slate-800 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm">1</span>
+                        輸入您的設定資料
+                    </h3>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">LINE Channel Access Token</label>
+                            <input type="text" id="lineToken" placeholder="請貼上剛剛複製的長 Token" 
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all text-sm">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Google Drive 資料夾 ID</label>
+                            <input type="text" id="folderId" placeholder="例如：180ImNkiEVKc3GYw..." 
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all text-sm">
+                        </div>
+                    </div>
+
+                    <button onclick="generateCode()" class="mt-8 w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg shadow-md transition-all flex items-center justify-center gap-2 transform active:scale-95">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        生成 App Script 程式碼
+                    </button>
+                </div>
+
+                <!-- 步驟 2: 後續操作 -->
+                <div class="bg-blue-50 rounded-xl p-6 border border-blue-100">
+                    <h3 class="font-bold text-blue-800 mb-4 flex items-center gap-2">
+                        <span class="bg-blue-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">2</span>
+                        後續操作步驟
+                    </h3>
+                    <ol class="list-decimal list-inside space-y-3 text-sm text-gray-700">
+                        <li>前往 <a href="https://script.google.com/" target="_blank" class="text-blue-600 underline font-medium hover:text-blue-800">Google Apps Script</a> 建立新專案。</li>
+                        <li>將右側生成的程式碼 <span class="font-bold text-red-500">全部複製</span> 並覆蓋編輯器內容。</li>
+                        <li><strong>重要：</strong>在左側「服務」點擊 <span class="bg-gray-200 px-1 rounded">+</span>，加入 <strong>Drive API</strong> (務必選 <strong>v3</strong> 版本)。</li>
+                        <li>點擊右上角「部署」→「新增部署」。</li>
+                        <li>選取類型「網頁應用程式」，存取權限設為「<strong>任何人 (Anyone)</strong>」。</li>
+                        <li>複製生成的「網頁應用程式網址」，貼回 LINE Developers 的 <strong>Webhook URL</strong> 並啟用 (Verify)。</li>
+                    </ol>
+                </div>
+            </div>
+
+            <!-- 右側：程式碼輸出 -->
+            <div class="relative h-full min-h-[600px]">
+                <div class="absolute -top-3 -right-3 z-10">
+                    <span id="copySuccess" class="hidden bg-green-500 text-white text-xs px-3 py-1 rounded-full shadow-lg transition-all">
+                        <i class="fa-solid fa-check"></i> 已複製
+                    </span>
+                </div>
+                
+                <div class="bg-slate-900 rounded-xl shadow-2xl overflow-hidden h-full flex flex-col">
+                    <div class="bg-slate-800 px-4 py-3 flex justify-between items-center border-b border-slate-700">
+                        <span class="text-gray-300 text-sm font-mono"><i class="fa-solid fa-code mr-2"></i>Code.gs</span>
+                        <button onclick="copyCode()" id="copyBtn" disabled class="text-xs bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i class="fa-regular fa-copy mr-1"></i> 複製程式碼
+                        </button>
+                    </div>
+                    <div class="p-0 flex-grow relative h-full">
+                        <textarea id="codeOutput" readonly class="w-full h-full min-h-[600px] bg-slate-900 text-green-400 font-mono text-xs p-4 resize-none focus:outline-none" placeholder="// 請先在左側輸入資料並點擊生成..."></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function generateCode() {
+            const token = document.getElementById('lineToken').value.trim();
+            const folderId = document.getElementById('folderId').value.trim();
+
+            if (!token || !folderId) {
+                alert('請完整填寫 LINE Token 與 資料夾 ID 喔！');
+                return;
+            }
+
+            // 這是去除 Gemini 版本的最簡潔穩定版代碼
+            const scriptTemplate = `// ============================================
+// NBS 回傳資料雲端硬碟 (同仁專用版)
+// 功能：自動存檔、圖片/PDF OCR 命名、每日序號管理
+// 產生時間：${new Date().toLocaleString()}
+// ============================================
+
+// ==================== 1. 設定區 ====================
+const LINE_CHANNEL_ACCESS_TOKEN = '${token}';
+const GOOGLE_DRIVE_FOLDER_ID = '${folderId}';
+
+// ==================== 2. 主要程式邏輯 ====================
+function doPost(e) {
+  try {
+    const json = JSON.parse(e.postData.contents);
+    const events = json.events;
+    for (let i = 0; i < events.length; i++) {
+      handleEvent(events[i]);
+    }
+    return ContentService.createTextOutput(JSON.stringify({ status: 'ok' })).setMimeType(ContentService.MimeType.JSON);
+  } catch (error) {
+    console.error('doPost Error:', error);
+    return ContentService.createTextOutput(JSON.stringify({ status: 'error' })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doGet(e) { return ContentService.createTextOutput('Bot is running!'); }
+
+function handleEvent(event) {
+  const replyToken = event.replyToken;
+  const userId = event.source.userId;
+
+  // 加入好友歡迎詞
+  if (event.type === 'follow') {
+    replyMessage(replyToken, '👋 您好！\\n請傳送檔案、圖片或文字，我會自動幫您存到雲端硬碟並編號！');
+    return;
+  }
+
+  // 處理訊息
+  if (event.type === 'message') {
+    const messageType = event.message.type;
+    const userMessage = event.message.text;
+    const mediaTypes = ['file', 'image', 'video', 'audio'];
+
+    if (mediaTypes.includes(messageType)) {
+      handleMediaMessage(event, userId, replyToken, messageType);
+    } else if (messageType === 'text') {
+      if (userMessage.toLowerCase() === 'v') {
+        replyMessage(replyToken, '✅ 機器人運作中 (同仁版)');
+        return;
+      }
+      handleTextMessage(event, userId, replyToken, userMessage);
+    }
+  }
+}
+
+// ==================== 3. 檔案處理核心 ====================
+function handleMediaMessage(event, userId, replyToken, type) {
+  const messageId = event.message.id;
+  try {
+    // 下載檔案
+    let fileBlob = downloadFileFromLine(messageId);
+    
+    // 決定副檔名
+    let extension = '';
+    let originalName = '';
+
+    if (type === 'file') {
+      const rawName = event.message.fileName;
+      const parts = rawName.split('.');
+      if (parts.length > 1) {
+        extension = '.' + parts.pop();
+        originalName = parts.join('.');
+      } else {
+        originalName = rawName;
+      }
+    } else {
+      const extMap = { 'image': '.jpg', 'video': '.mp4', 'audio': '.m4a' };
+      extension = extMap[type] || '';
+    }
+
+    // 設定暫存檔名 (給 Drive API 辨識用)
+    fileBlob.setName('temp_file' + extension);
+
+    // 嘗試 OCR 取得標題 (僅針對圖片與PDF)
+    let contentTitle = '';
+    
+    if (type === 'file' || type === 'image') {
+      try {
+        let extractedText = '';
+        // PDF 處理
+        if (type === 'file' && (fileBlob.getContentType() === 'application/pdf' || extension.toLowerCase() === '.pdf')) {
+           // 只有當中文字少於 10 個時，才進行 OCR 改名
+           const chineseCount = (originalName.match(/[\\u4e00-\\u9fa5]/g) || []).length;
+           if (chineseCount < 10) {
+             extractedText = extractTextFromPdf(fileBlob);
+           }
+        } 
+        // 純文字檔處理
+        else if (type === 'file' && (fileBlob.getContentType() === 'text/plain' || extension.toLowerCase() === '.txt')) {
+           extractedText = fileBlob.getDataAsString();
+        }
+        // 圖片處理
+        else if (type === 'image') {
+           extractedText = extractTextFromImage(fileBlob);
+        }
+
+        if (extractedText && extractedText.trim().length > 0) {
+          contentTitle = extractedText.replace(/[\\r\\n\\s]+/g, '').substring(0, 40);
+        }
+      } catch (e) {
+        console.warn('OCR 辨識略過:', e);
+      }
+    }
+
+    // 決定最終標題
+    if (!contentTitle) {
+      contentTitle = originalName || (type + '_' + Utilities.formatDate(new Date(), 'Asia/Taipei', 'HHmm'));
+    }
+
+    // 產生序號檔名
+    const finalFileName = generateSequencedFilename(extension, contentTitle);
+
+    // 存檔
+    const savedFile = saveFileToDrive(fileBlob, finalFileName, userId);
+    
+    // 回覆
+    let replyText = \`✅ 儲存成功！\\n\\n📄 \${finalFileName}\\n🔗 \${savedFile.getUrl()}\`;
+    if (contentTitle && contentTitle !== originalName && !originalName.includes(contentTitle)) {
+      replyText += \`\\n(已自動命名)\`;
+    }
+    replyMessage(replyToken, replyText);
+
+  } catch (error) {
+    replyMessage(replyToken, \`❌ 儲存失敗：\${error.message}\`);
+  }
+}
+
+function handleTextMessage(event, userId, replyToken, content) {
+  try {
+    const contentTitle = content.replace(/[\\r\\n\\s]+/g, '').substring(0, 40);
+    const finalFileName = generateSequencedFilename('.txt', contentTitle);
+    const textBlob = Utilities.newBlob(content, 'text/plain', finalFileName);
+    const savedFile = saveFileToDrive(textBlob, finalFileName, userId);
+    replyMessage(replyToken, \`✅ 文字已儲存！\\n\\n📄 \${finalFileName}\\n🔗 \${savedFile.getUrl()}\`);
+  } catch (error) {
+    replyMessage(replyToken, \`❌ 儲存失敗：\${error.message}\`);
+  }
+}
+
+// ==================== 4. 每日序號產生器 ====================
+function generateSequencedFilename(extension, originalNameSuffix) {
+  const lock = LockService.getScriptLock();
+  lock.tryLock(10000); 
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const todayStr = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyyMMdd');
+    const lastDate = props.getProperty('LAST_DATE');
+    let currentCount = parseInt(props.getProperty('DAILY_COUNT') || '0');
+
+    if (lastDate !== todayStr) {
+      currentCount = 0;
+      props.setProperty('LAST_DATE', todayStr);
+    }
+    currentCount++;
+    props.setProperty('DAILY_COUNT', currentCount.toString());
+
+    const seqStr = ('0000' + currentCount).slice(-4);
+    let fileName = \`\${todayStr}_\${seqStr}\`;
+
+    if (originalNameSuffix && originalNameSuffix.trim() !== '') {
+      // 移除檔名中的非法字元
+      const safeSuffix = originalNameSuffix.replace(/[\\\\/:*?"<>|]/g, '_');
+      fileName += \`_\${safeSuffix}\`;
+    }
+    fileName += extension;
+    return fileName;
+  } finally {
+    lock.releaseLock(); 
+  }
+}
+
+// ==================== 5. OCR 功能 (Drive API) ====================
+function extractTextFromPdf(pdfBlob) {
+  // 嘗試使用縮圖截圖法 (避免 PDF 內建文字干擾)
+  let tempPdfId = '';
+  try {
+    const resource = { name: 'temp_' + new Date().getTime(), mimeType: 'application/pdf' };
+    const tempFile = Drive.Files.create(resource, pdfBlob, { fields: 'id, thumbnailLink' });
+    tempPdfId = tempFile.id;
+    
+    let thumbLink = tempFile.thumbnailLink;
+    if (!thumbLink) {
+      Utilities.sleep(2000);
+      try { thumbLink = Drive.Files.get(tempPdfId, {fields: 'thumbnailLink'}).thumbnailLink; } catch(e){}
+    }
+
+    if (thumbLink) {
+      const highResThumbUrl = thumbLink.replace(/=s\\d+/, '=s3000');
+      const thumbBlob = UrlFetchApp.fetch(highResThumbUrl).getBlob();
+      thumbBlob.setName('page1.jpg');
+      const text = performOcr(thumbBlob);
+      DriveApp.getFileById(tempPdfId).setTrashed(true);
+      return text;
+    } 
+    // 無縮圖則退回一般 OCR
+    DriveApp.getFileById(tempPdfId).setTrashed(true);
+    return performOcr(pdfBlob);
+  } catch (e) {
+    if (tempPdfId) try { DriveApp.getFileById(tempPdfId).setTrashed(true); } catch(er){}
+    return performOcr(pdfBlob);
+  }
+}
+
+function extractTextFromImage(blob) { return performOcr(blob); }
+
+function performOcr(blob) {
+  let tempSourceId = '', tempDocId = '';
+  try {
+    // 1. 上傳
+    const sourceFile = Drive.Files.create({ name: 'ocr_src_' + Date.now(), mimeType: blob.getContentType() }, blob);
+    tempSourceId = sourceFile.id;
+    // 2. 轉檔
+    const docFile = Drive.Files.copy({ name: 'ocr_doc_' + Date.now(), mimeType: 'application/vnd.google-apps.document' }, tempSourceId);
+    tempDocId = docFile.id;
+    // 3. 讀取
+    const text = DocumentApp.openById(tempDocId).getBody().getText();
+    // 4. 清理
+    DriveApp.getFileById(tempSourceId).setTrashed(true);
+    DriveApp.getFileById(tempDocId).setTrashed(true);
+    return text;
+  } catch (e) {
+    if (tempSourceId) try { DriveApp.getFileById(tempSourceId).setTrashed(true); } catch(er){}
+    if (tempDocId) try { DriveApp.getFileById(tempDocId).setTrashed(true); } catch(er){}
+    throw e;
+  }
+}
+
+// ==================== 6. 工具函式 ====================
+function downloadFileFromLine(messageId) {
+  const url = 'https://api-data.line.me/v2/bot/message/' + messageId + '/content';
+  const response = UrlFetchApp.fetch(url, {
+    method: 'get',
+    headers: { 'Authorization': 'Bearer ' + LINE_CHANNEL_ACCESS_TOKEN },
+    muteHttpExceptions: true
+  });
+  if (response.getResponseCode() !== 200) throw new Error('LINE 檔案下載失敗');
+  return response.getBlob();
+}
+
+function replyMessage(replyToken, message) {
+  UrlFetchApp.fetch('https://api.line.me/v2/bot/message/reply', {
+    method: 'post',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + LINE_CHANNEL_ACCESS_TOKEN },
+    payload: JSON.stringify({ replyToken: replyToken, messages: [{ type: 'text', text: message }] }),
+    muteHttpExceptions: true
+  });
+}
+
+function saveFileToDrive(blob, fileName, userId) {
+  const folder = DriveApp.getFolderById(GOOGLE_DRIVE_FOLDER_ID);
+  blob.setName(fileName);
+  const file = folder.createFile(blob);
+  file.setDescription('User: ' + userId);
+  return file;
+}`;
+
+            const output = document.getElementById('codeOutput');
+            output.value = scriptTemplate;
+            document.getElementById('copyBtn').disabled = false;
+        }
+
+        function copyCode() {
+            const copyText = document.getElementById("codeOutput");
+            copyText.select();
+            copyText.setSelectionRange(0, 99999); 
+            
+            // 使用較新的 Clipboard API
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(copyText.value);
+            } else {
+                // Fallback for older browsers
+                document.execCommand('copy');
+            }
+
+            // 顯示成功提示
+            const msg = document.getElementById('copySuccess');
+            msg.classList.remove('hidden');
+            setTimeout(() => {
+                msg.classList.add('hidden');
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
